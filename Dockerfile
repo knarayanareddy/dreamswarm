@@ -24,7 +24,7 @@ RUN cargo build --release --locked --target x86_64-unknown-linux-musl
 RUN strip target/x86_64-unknown-linux-musl/release/dreamswarm
 
 # Stage 2: Runtime
-FROM alpine:3.22
+FROM alpine:3.25
 
 RUN apk add --no-cache \
     tmux \

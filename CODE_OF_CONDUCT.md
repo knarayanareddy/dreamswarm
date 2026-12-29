@@ -28,7 +28,7 @@ Community leaders are responsible for clarifying and enforcing our standards. Th
 4. **Permanent Ban**: Permanent removal from community spaces for repeated or severe violations.
 
 ## Reporting
-Report unacceptable behavior to: `conduct@dreamswarm.dev`
+Report unacceptable behavior privately through the repository's [Security Advisories](https://github.com/knarayanareddy/dreamswarm/security/advisories/new) or by contacting [@knarayanareddy](https://github.com/knarayanareddy) directly.
 All reports will be reviewed and investigated promptly and fairly. Community leaders are obligated to respect the privacy and security of the reporter.
 
 ## Attribution

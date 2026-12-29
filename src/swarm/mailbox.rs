@@ -175,26 +175,34 @@ impl Mailbox {
             return Ok(vec![]);
         }
         let content = std::fs::read_to_string(&inbox_path)?;
-        let mut all_messages: Vec<AgentMessage> = content
-            .lines()
-            .filter(|line| !line.trim().is_empty())
-            .map(serde_json::from_str)
-            .collect::<Result<_, _>>()?;
+        let mut unread: Vec<AgentMessage> = Vec::new();
+        let mut output = String::new();
+        for line in content.lines() {
+            if line.trim().is_empty() {
+                continue;
+            }
+            match serde_json::from_str::<AgentMessage>(line) {
+                Ok(mut msg) => {
+                    if !msg.read {
+                        unread.push(msg.clone());
+                        msg.read = true;
+                    }
+                    output.push_str(&serde_json::to_string(&msg)?);
+                    output.push('\n');
+                }
+                Err(error) => {
+                    // Keep unreadable lines verbatim so no message is lost and the inbox stays readable.
+                    tracing::warn!("Skipping unreadable mailbox line: {}", error);
+                    output.push_str(line);
+                    output.push('\n');
+                }
+            }
+        }
 
-        let unread: Vec<AgentMessage> = all_messages.iter().filter(|m| !m.read).cloned().collect();
         if unread.is_empty() {
             return Ok(vec![]);
         }
 
-        for msg in &mut all_messages {
-            msg.read = true;
-        }
-
-        let mut output = String::new();
-        for msg in &all_messages {
-            output.push_str(&serde_json::to_string(msg)?);
-            output.push('\n');
-        }
         std::fs::write(&inbox_path, output)?;
         Ok(unread)
     }

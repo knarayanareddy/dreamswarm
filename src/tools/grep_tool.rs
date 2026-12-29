@@ -43,7 +43,8 @@ impl Tool for GrepTool {
 
         let mut cmd = tokio::process::Command::new("rg");
         cmd.kill_on_drop(true);
-        cmd.arg("-n").arg(pattern);
+        // `--` prevents a pattern or path starting with '-' from being parsed as an rg option.
+        cmd.arg("-n").arg("--").arg(pattern);
 
         if semantic {
             let memory = self.memory.read().await;

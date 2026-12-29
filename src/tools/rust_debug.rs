@@ -91,6 +91,12 @@ impl Tool for DebuggerTool {
             .as_str()
             .ok_or_else(|| anyhow::anyhow!("Missing command"))?;
         let debugger = input["debugger"].as_str().unwrap_or("lldb");
+        if !matches!(debugger, "lldb" | "gdb") {
+            return Ok(ToolOutput {
+                content: format!("Unsupported debugger '{}'. Use 'lldb' or 'gdb'.", debugger),
+                is_error: true,
+            });
+        }
 
         let mut command = Command::new(debugger);
         command.kill_on_drop(true);

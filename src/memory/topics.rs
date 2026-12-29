@@ -80,16 +80,46 @@ impl TopicStore {
         Ok(decayed_count)
     }
 
-    pub fn read(&self, topic_path: &str) -> anyhow::Result<Option<String>> {
-        let path = self.base_dir.join(topic_path);
-        if !path.exists() {
-            return Ok(None);
+    /// Resolves a topic path under `base_dir`.
+    ///
+    /// Rejects empty and absolute paths, `..` components, and symlinks that
+    /// resolve outside `base_dir`. Every topic operation must go through this.
+    fn resolve_path(&self, topic_path: &str) -> anyhow::Result<PathBuf> {
+        use std::path::{Component, Path};
+        let candidate = Path::new(topic_path);
+        if topic_path.trim().is_empty() || candidate.is_absolute() {
+            anyhow::bail!("Invalid topic path: {}", topic_path);
+        }
+        for component in candidate.components() {
+            match component {
+                Component::Normal(_) | Component::CurDir => {}
+                _ => anyhow::bail!("Path traversal detected: {}", topic_path),
+            }
         }
 
-        let canonical = path.canonicalize()?;
+        std::fs::create_dir_all(&self.base_dir)?;
         let base_canonical = self.base_dir.canonicalize()?;
-        if !canonical.starts_with(&base_canonical) {
-            anyhow::bail!("Path traversal detected: {}", topic_path);
+        let joined = self.base_dir.join(candidate);
+        let mut existing = joined.as_path();
+        loop {
+            if existing.exists() {
+                if !existing.canonicalize()?.starts_with(&base_canonical) {
+                    anyhow::bail!("Path traversal detected: {}", topic_path);
+                }
+                break;
+            }
+            match existing.parent() {
+                Some(parent) if parent != existing => existing = parent,
+                _ => break,
+            }
+        }
+        Ok(joined)
+    }
+
+    pub fn read(&self, topic_path: &str) -> anyhow::Result<Option<String>> {
+        let path = self.resolve_path(topic_path)?;
+        if !path.exists() {
+            return Ok(None);
         }
 
         Ok(Some(std::fs::read_to_string(&path)?))
@@ -102,7 +132,7 @@ impl TopicStore {
         source: Option<&str>,
         confidence: Confidence,
     ) -> anyhow::Result<()> {
-        let path = self.base_dir.join(topic_path);
+        let path = self.resolve_path(topic_path)?;
 
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
@@ -119,8 +149,9 @@ impl TopicStore {
             }
         }
 
-        let truncated_content = if content.len() > self.max_entry_size {
-            format!("{}... [truncated]", &content[..self.max_entry_size])
+        let truncated_content = if content.chars().count() > self.max_entry_size {
+            let cut: String = content.chars().take(self.max_entry_size).collect();
+            format!("{}... [truncated]", cut)
         } else {
             content.to_string()
         };
@@ -155,17 +186,12 @@ impl TopicStore {
 
     pub fn list_all(&self) -> anyhow::Result<Vec<String>> {
         let mut files = Vec::new();
-        self.walk_dir(&self.base_dir, &self.base_dir, &mut files)?;
+        Self::walk_dir(&self.base_dir, &self.base_dir, &mut files)?;
         files.sort();
         Ok(files)
     }
 
-    fn walk_dir(
-        &self,
-        current: &PathBuf,
-        base: &PathBuf,
-        files: &mut Vec<String>,
-    ) -> anyhow::Result<()> {
+    fn walk_dir(current: &PathBuf, base: &PathBuf, files: &mut Vec<String>) -> anyhow::Result<()> {
         if !current.is_dir() {
             return Ok(());
         }
@@ -174,7 +200,7 @@ impl TopicStore {
             let entry = entry?;
             let path = entry.path();
             if path.is_dir() {
-                self.walk_dir(&path, base, files)?;
+                Self::walk_dir(&path, base, files)?;
             } else if path.extension().is_some_and(|e| e == "md") {
                 let relative = path
                     .strip_prefix(base)
@@ -188,8 +214,8 @@ impl TopicStore {
     }
 
     pub fn delete(&self, topic_path: &str) -> anyhow::Result<bool> {
-        let path = self.base_dir.join(topic_path);
-        if path.exists() {
+        let path = self.resolve_path(topic_path)?;
+        if path.is_file() {
             std::fs::remove_file(&path)?;
             Ok(true)
         } else {
@@ -249,6 +275,32 @@ mod tests {
         assert!(verified_path.exists());
         assert!(store.base_dir.join("active.md").exists());
 
+        Ok(())
+    }
+
+    #[test]
+    fn test_path_traversal_blocked() -> anyhow::Result<()> {
+        let dir = tempdir()?;
+        let store = TopicStore::new(dir.path().join("topics"));
+        let outside = dir.path().join("escape.md");
+        let absolute = dir.path().join("abs.md").to_string_lossy().to_string();
+
+        assert!(store
+            .append("../escape.md", "content", None, Confidence::Observed)
+            .is_err());
+        assert!(!outside.exists());
+        assert!(store.delete("../escape.md").is_err());
+        assert!(store
+            .append(&absolute, "content", None, Confidence::Observed)
+            .is_err());
+        assert!(store.delete(&absolute).is_err());
+        assert!(store.read("../escape.md").is_err());
+        assert!(!outside.exists());
+
+        // A path that stays inside the store still works.
+        store.append("nested/in.md", "ok", None, Confidence::Observed)?;
+        assert!(store.base_dir.join("nested/in.md").exists());
+        assert!(store.delete("nested/in.md")?);
         Ok(())
     }
 }

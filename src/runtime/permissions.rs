@@ -143,7 +143,14 @@ impl PermissionGate {
     }
 
     pub fn check(&self, tool_name: &str, risk: RiskLevel, signature: &str) -> Permission {
-        // LAYER 1: Mode check
+        // LAYER 1: Deny list (always enforced, including in bypass mode)
+        for pattern in &self.deny_patterns {
+            if pattern.matches(tool_name, signature) {
+                return Permission::Deny(format!("Blocked by deny rule: {}", signature));
+            }
+        }
+
+        // LAYER 2: Mode check
         match self.mode {
             AgentMode::BypassPermissions => return Permission::Allow,
             AgentMode::ReadOnly => {
@@ -155,13 +162,6 @@ impl PermissionGate {
                 return Permission::Deny("Plan mode: execution disabled".into());
             }
             _ => {}
-        }
-
-        // LAYER 2: Deny list (always checked, even in bypass if we wanted, but here it's after bypass)
-        for pattern in &self.deny_patterns {
-            if pattern.matches(tool_name, signature) {
-                return Permission::Deny(format!("Blocked by deny rule: {}", signature));
-            }
         }
 
         // An allow rule for a simple command must never authorize shell syntax.

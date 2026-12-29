@@ -12,19 +12,19 @@ RUN apt-get update && apt-get install -y \
 
 WORKDIR /build
 
-# Cache dependency compilation
+# Cache dependency compilation with a placeholder main
 COPY Cargo.toml Cargo.lock ./
-RUN mkdir src && echo "fn main() {}" > src/main.rs
-RUN cargo build --release --target x86_64-unknown-linux-musl 2>/dev/null || true
-RUN rm -rf src
+RUN mkdir src && echo "fn main() {}" > src/main.rs \
+    && cargo build --release --locked --target x86_64-unknown-linux-musl || true \
+    && rm -rf src
 
 # Build actual binary
 COPY . .
-RUN cargo build --release --target x86_64-unknown-linux-musl
+RUN cargo build --release --locked --target x86_64-unknown-linux-musl
 RUN strip target/x86_64-unknown-linux-musl/release/dreamswarm
 
 # Stage 2: Runtime
-FROM alpine:3.19
+FROM alpine:3.22
 
 RUN apk add --no-cache \
     tmux \

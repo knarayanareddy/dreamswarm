@@ -2,8 +2,8 @@
 DreamSwarm follows standard Rust conventions with a few project-specific additions.
 
 ## Formatting & Lints
-1. **`cargo fmt`**: Required for all commits. We use the default nightly style.
-2. **`cargo clippy`**: We use `--pedantic`. All warnings must be resolved before merging.
+1. **`cargo fmt`**: Required for all commits. CI checks formatting with `cargo +nightly fmt --all -- --check`.
+2. **`cargo clippy`**: CI runs `cargo clippy --all-targets --all-features -- -D warnings` (standard lints, not `--pedantic`). All warnings must be resolved before merging.
 3. **`make check`**: Fast check for compilation and lints.
 
 ## Naming Conventions
@@ -17,8 +17,8 @@ DreamSwarm follows standard Rust conventions with a few project-specific additio
 
 ## Error Handling
 - **`anyhow`**: Use for application-level error propagation.
-- **`thiserror`**: Use for defining custom library-level error types in core modules.
-- **No `unwrap()`**: Never use `unwrap()` in non-test code. Use `context()` or explicit error handling.
+- **Custom errors**: Use an explicit error enum or `anyhow::Context` for library-level error types. The crate does not depend on `thiserror`.
+- **No `unwrap()`**: Do not add `unwrap()` in non-test code. Use `context()` or explicit error handling. (Existing code has a few `unwrap()` calls; fixing them is welcome.)
 
 ## Async
 - **Tokio**: Use the Tokio runtime for all async operations.

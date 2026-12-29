@@ -193,12 +193,22 @@ impl ResultMerger {
                 });
             }
         }
+        let success = conflicts.is_empty();
+        let summary = if success {
+            format!("Successfully merged {} workers sequentially.", merged.len())
+        } else {
+            format!(
+                "Merged {} workers, {} had conflicts.",
+                merged.len(),
+                conflicts.len()
+            )
+        };
         Ok(MergeReport {
             strategy: MergeStrategy::Sequential,
             workers_merged: merged,
             conflicts,
-            success: true,
-            summary: "Sequential merge complete.".to_string(),
+            success,
+            summary,
         })
     }
 
@@ -282,7 +292,10 @@ impl ResultMerger {
             summary.push_str("✅ Consensus reached. Synthesizing unified branch...\n");
             // In a full implementation, we'd trigger a synthesis LLM call here.
             // For now, we perform a sequential merge of all consensus participants.
-            return self.sequential_merge(workers, target_branch).await;
+            let mut report = self.sequential_merge(workers, target_branch).await?;
+            summary.push_str(&format!("\nMerge result: {}\n", report.summary));
+            report.summary = summary;
+            return Ok(report);
         } else {
             summary.push_str("❌ Consensus failed. Conflicting architectural visions detected.\n");
         }

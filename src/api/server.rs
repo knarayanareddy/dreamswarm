@@ -130,6 +130,18 @@ struct ApiSecurity {
     port: u16,
 }
 
+/// Compares two byte strings without short-circuiting on the first differing byte.
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (x, y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
 async fn secure_request(
     State(security): State<ApiSecurity>,
     mut req: Request,
@@ -157,18 +169,20 @@ async fn secure_request(
         req.extensions_mut().insert(security);
         return Ok(next.run(req).await);
     }
+    let expected_header = format!("Bearer {}", security.token);
     let authorized = req
         .headers()
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
-        .map(|v| v == format!("Bearer {}", security.token))
+        .map(|v| constant_time_eq(v.as_bytes(), expected_header.as_bytes()))
         .unwrap_or(false);
     // EventSource cannot set Authorization headers. Its random token is scoped to this stream.
+    let expected_query = format!("token={}", security.token);
     let stream_authorized = path == "/api/v1/telemetry/stream"
         && req
             .uri()
             .query()
-            .map(|q| q == format!("token={}", security.token))
+            .map(|q| constant_time_eq(q.as_bytes(), expected_query.as_bytes()))
             .unwrap_or(false);
     if !authorized && !stream_authorized {
         return Err(StatusCode::UNAUTHORIZED);
@@ -591,5 +605,17 @@ async fn handle_swarm_stop(State(state): State<ApiState>) -> Json<serde_json::Va
         }
     } else {
         Json(serde_json::json!({"status": "No active swarm to stop"}))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::constant_time_eq;
+
+    #[test]
+    fn token_comparison_is_exact() {
+        assert!(constant_time_eq(b"Bearer abc", b"Bearer abc"));
+        assert!(!constant_time_eq(b"Bearer abc", b"Bearer abd"));
+        assert!(!constant_time_eq(b"Bearer abc", b"Bearer ab"));
     }
 }

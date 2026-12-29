@@ -1,6 +1,6 @@
 #![no_main]
 //! Fuzz the tool input JSON parsing logic.
-//! Referenced in `.github/workflows/nightly.yml`.
+//! Run from `fuzz/` with `cargo +nightly fuzz run fuzz_json_parsing`.
 
 use libfuzzer_sys::fuzz_target;
 

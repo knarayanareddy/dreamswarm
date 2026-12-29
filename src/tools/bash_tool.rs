@@ -12,10 +12,59 @@ pub enum SecurityVerdict {
     Deny(String),
 }
 
+/// Public entry point used by fuzz targets and callers outside the tool.
+pub fn validate_command(command: &str) -> SecurityVerdict {
+    BashSecurityChain::validate(command)
+}
+
+/// Detects `rm` with both recursive and force flags in any order or spelling
+/// (e.g. `rm -rf x`, `rm -fr x`, `rm -r -f x`, `rm --recursive --force x`).
+fn is_recursive_force_rm(command: &str) -> bool {
+    for segment in command.split([';', '&', '|', '\n']) {
+        let mut words = segment.split_whitespace();
+        if words.next() != Some("rm") {
+            continue;
+        }
+        let mut recursive = false;
+        let mut force = false;
+        for word in words {
+            if word == "--" {
+                break;
+            }
+            if word == "--recursive" {
+                recursive = true;
+                continue;
+            }
+            if word == "--force" {
+                force = true;
+                continue;
+            }
+            if let Some(flags) = word.strip_prefix('-') {
+                if flags.contains('r') || flags.contains('R') {
+                    recursive = true;
+                }
+                if flags.contains('f') {
+                    force = true;
+                }
+            }
+        }
+        if recursive && force {
+            return true;
+        }
+    }
+    false
+}
+
 struct BashSecurityChain;
 
 impl BashSecurityChain {
     fn validate(command: &str) -> SecurityVerdict {
+        if is_recursive_force_rm(command) {
+            return SecurityVerdict::Deny(
+                "Command matches blocklist pattern: rm recursive forced delete".to_string(),
+            );
+        }
+
         let blocklist = [
             // Destructive deletions
             r"rm\s+(-[rfR]+\s+)?/\s*$",
@@ -151,5 +200,26 @@ mod tests {
             BashSecurityChain::validate("ls -la"),
             SecurityVerdict::Allow
         ));
+    }
+
+    #[test]
+    fn test_blocklist_rem_rf_reordered_flags() {
+        for command in [
+            "rm -fr ./build",
+            "rm -f -r ./dir",
+            "rm -r -f x",
+            "rm --recursive --force x",
+            "cd /tmp && rm -Rf build",
+        ] {
+            assert!(
+                matches!(
+                    BashSecurityChain::validate(command),
+                    SecurityVerdict::Deny(_)
+                ),
+                "expected deny for: {}",
+                command
+            );
+        }
+        assert!(matches!(validate_command("ls -la"), SecurityVerdict::Allow));
     }
 }

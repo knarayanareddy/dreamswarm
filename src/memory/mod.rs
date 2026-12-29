@@ -73,21 +73,30 @@ impl MemorySystem {
         action: ConflictResolution,
         content: Option<&str>,
     ) -> anyhow::Result<()> {
+        // A ticket id must be a plain file name inside the conflicts directory.
+        let mut parts = std::path::Path::new(ticket_id).components();
+        let is_plain_name = matches!(
+            (parts.next(), parts.next()),
+            (Some(std::path::Component::Normal(_)), None)
+        ) && !ticket_id.contains(['/', '\\']);
+        if ticket_id.trim().is_empty() || ticket_id == ".." || !is_plain_name {
+            anyhow::bail!("Invalid conflict ticket id: {}", ticket_id);
+        }
+
         let conflicts_dir = self.memory_dir.join("conflicts");
         let resolved_dir = conflicts_dir.join("resolved");
         let _ = std::fs::create_dir_all(&resolved_dir);
 
         let ticket_path = conflicts_dir.join(ticket_id);
-        if !ticket_path.exists() {
+        if !ticket_path.is_file() {
             anyhow::bail!("Conflict ticket not found: {}", ticket_id);
         }
 
         if action == ConflictResolution::AcceptProposed {
-            if let Some(_c) = content {
-                // Extract topic path from ticket id or pass it in.
-                // Simplified: we'll use a placeholder logic or assume the TUI knows the path.
-                // For now, we'll just log and move. The TUI will handle topic updates via writer.
-            }
+            let _ = content;
+            anyhow::bail!(
+                "AcceptProposed is not implemented: store the proposed content with MemoryWriter first, then resolve the ticket as KeepExisting"
+            );
         }
 
         // Archive the ticket

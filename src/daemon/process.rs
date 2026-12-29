@@ -39,7 +39,20 @@ impl DaemonProcess {
             anyhow::bail!("Failed to start daemon: {}", stderr);
         }
 
-        let pid = std::process::id();
+        // The tmux pane pid is the daemon process; fall back to 0 when it cannot be read.
+        let pid = Command::new("tmux")
+            .args(["list-panes", "-t", session_name, "-F", "#{pane_pid}"])
+            .output()
+            .await
+            .ok()
+            .filter(|o| o.status.success())
+            .and_then(|o| {
+                String::from_utf8_lossy(&o.stdout)
+                    .lines()
+                    .next()
+                    .and_then(|line| line.trim().parse::<u32>().ok())
+            })
+            .unwrap_or(0);
         let state = serde_json::json!({
             "pid": pid,
             "tmux_session": session_name,

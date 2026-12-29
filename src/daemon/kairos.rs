@@ -587,12 +587,13 @@ impl KairosDaemon {
     ) -> anyhow::Result<()> {
         #[cfg(target_os = "macos")]
         {
+            let escaped = _message.replace('\\', "\\\\").replace('"', "\\\"");
             let _ = tokio::process::Command::new("osascript")
                 .args([
                     "-e",
                     &format!(
                         "display notification \"{}\" with title \"DreamSwarm\"",
-                        _message
+                        escaped
                     ),
                 ])
                 .output()

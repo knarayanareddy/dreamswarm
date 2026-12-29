@@ -2,7 +2,7 @@
 set -euo pipefail
 
 LATEST_VERSION="0.1.0"
-REPO="dreamswarm/dreamswarm"
+REPO="knarayanareddy/dreamswarm"
 BINARY_NAME="dreamswarm"
 INSTALL_DIR="${DREAMSWARM_INSTALL_DIR:-$HOME/.local/bin}"
 
@@ -32,9 +32,22 @@ detect_platform() {
     echo "${os}-${arch}"
 }
 
+# Resolve the newest release tag from GitHub. Falls back to the pinned version
+# when the API is unreachable or rate limited.
+resolve_version() {
+    local api="https://api.github.com/repos/${REPO}/releases/latest"
+    local tag
+    tag=$(curl -fsSL "$api" 2>/dev/null | sed -n 's/^[[:space:]]*"tag_name":[[:space:]]*"v\{0,1\}\([^"]*\)".*/\1/p' | head -n 1 || true)
+    if [ -n "$tag" ]; then
+        echo "$tag"
+    else
+        echo "$LATEST_VERSION"
+    fi
+}
+
 main() {
     echo ""
-    echo "  DreamSwarm Installer v${LATEST_VERSION}"
+    echo "  DreamSwarm Installer"
     echo "  ────────────────────────────────"
     echo ""
 
@@ -42,48 +55,51 @@ main() {
     platform=$(detect_platform)
     info "Detected platform: ${platform}"
 
-    # In a real scenario, we would download the pre-built binary.
-    # For this reconstruction, we will build from source if it's a dev environment,
-    # but the script follows the "official" pattern.
-
-    if [ -f "Cargo.toml" ]; then
+    # Build from source when run inside a checkout.
+    if [ -f "Cargo.toml" ] && [ -f "src/main.rs" ]; then
         info "Local source detected. Building for release..."
-        cargo build --release
+        cargo build --release --locked
         mkdir -p "$INSTALL_DIR"
         cp target/release/${BINARY_NAME} "$INSTALL_DIR/"
         chmod +x "$INSTALL_DIR/$BINARY_NAME"
     else
-        local url="https://github.com/${REPO}/releases/download/v${LATEST_VERSION}/${BINARY_NAME}-${platform}.tar.gz"
+        local version
+        version=$(resolve_version)
+        info "Installing DreamSwarm v${version}..."
+        local asset="${BINARY_NAME}-${platform}.tar.gz"
+        local url="https://github.com/${REPO}/releases/download/v${version}/${asset}"
         local checksum_url="${url}.sha256"
-        
+
         # Create temp directory
         local tmpdir
         tmpdir=$(mktemp -d)
         trap 'rm -rf "$tmpdir"' EXIT
 
-        # Download
-        info "Downloading DreamSwarm v${LATEST_VERSION}..."
-        curl -fsSL "$url" -o "${tmpdir}/archive.tar.gz"
-        curl -fsSL "$checksum_url" -o "${tmpdir}/checksum.sha256"
-
-        # Verify checksum
-        info "Verifying checksum..."
-        cd "$tmpdir"
-        if command -v sha256sum &>/dev/null; then
-            sha256sum -c checksum.sha256
-        elif command -v shasum &>/dev/null; then
-            shasum -a 256 -c checksum.sha256
+        # Download (keep the release asset name so the checksum file matches)
+        info "Downloading DreamSwarm v${version}..."
+        curl -fsSL "$url" -o "${tmpdir}/${asset}"
+        if curl -fsSL "$checksum_url" -o "${tmpdir}/${asset}.sha256"; then
+            # Verify checksum
+            info "Verifying checksum..."
+            (cd "$tmpdir" && if command -v sha256sum &>/dev/null; then
+                sha256sum -c "${asset}.sha256"
+            elif command -v shasum &>/dev/null; then
+                shasum -a 256 -c "${asset}.sha256"
+            else
+                warn "Cannot verify checksum (sha256sum/shasum not found)"
+            fi)
         else
-            warn "Cannot verify checksum (sha256sum/shasum not found)"
+            error "Missing checksum file ${checksum_url}; refusing to install unverified binary."
+            exit 1
         fi
 
         # Extract
         info "Extracting..."
-        tar xzf archive.tar.gz
+        tar xzf "${tmpdir}/${asset}" -C "$tmpdir"
 
         # Install
         mkdir -p "$INSTALL_DIR"
-        mv "$BINARY_NAME" "$INSTALL_DIR/"
+        mv "${tmpdir}/${BINARY_NAME}" "$INSTALL_DIR/"
         chmod +x "$INSTALL_DIR/$BINARY_NAME"
     fi
 

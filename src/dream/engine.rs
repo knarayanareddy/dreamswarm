@@ -7,6 +7,7 @@ use crate::dream::report::DreamReporter;
 use crate::dream::sandbox::DreamSandbox;
 use crate::dream::{DreamConfig, DreamReport, MemoryOperation, OperationKind, PruneReason};
 use crate::memory::topics::Confidence;
+use crate::memory::writer::MemoryWriter;
 use crate::memory::MemorySystem;
 use crate::query::engine::QueryEngine;
 use chrono::Utc;
@@ -225,17 +226,18 @@ impl DreamEngine {
                 Ok(res.stored)
             }
             OperationKind::Update { existing_path } => {
+                // `existing_path` comes from model output; TopicStore rejects any
+                // path that escapes the topics directory.
                 memory.topics.append(
                     existing_path,
                     &format!("[autoDream update] {}", op.content),
                     Some("autoDream consolidation"),
                     Confidence::Observed,
                 )?;
-                memory.index.upsert_pointer(
-                    &op.topic,
-                    existing_path,
-                    &op.content[..op.content.len().min(120)],
-                )?;
+                let summary: String = op.content.chars().take(120).collect();
+                memory
+                    .index
+                    .upsert_pointer(&op.topic, existing_path, &summary)?;
                 Ok(true)
             }
             OperationKind::Merge { source_entries } => {
@@ -255,8 +257,8 @@ impl DreamEngine {
             OperationKind::Prune { reason } => {
                 let path = format!(
                     "{}/{}.md",
-                    op.topic.to_lowercase().replace(' ', "-"),
-                    op.subtopic.to_lowercase().replace(' ', "-")
+                    MemoryWriter::sanitize_path(&op.topic),
+                    MemoryWriter::sanitize_path(&op.subtopic)
                 );
                 let removed = memory.topics.delete(&path).unwrap_or(false);
                 memory.index.remove_pointer(&path).ok();
@@ -273,8 +275,8 @@ impl DreamEngine {
                 };
                 let path = format!(
                     "{}/{}.md",
-                    op.topic.to_lowercase().replace(' ', "-"),
-                    op.subtopic.to_lowercase().replace(' ', "-")
+                    MemoryWriter::sanitize_path(&op.topic),
+                    MemoryWriter::sanitize_path(&op.subtopic)
                 );
                 memory.topics.append(
                     &path,
@@ -288,7 +290,11 @@ impl DreamEngine {
                 existing_data,
                 new_data,
             } => {
-                let ticket_id = format!("conflict_{}_{}", Utc::now().timestamp(), op.topic);
+                let ticket_id = format!(
+                    "conflict_{}_{}",
+                    Utc::now().timestamp(),
+                    Self::ticket_component(&op.topic)
+                );
                 let conflict_path = memory
                     .memory_dir()
                     .join("conflicts")
@@ -302,8 +308,11 @@ impl DreamEngine {
                 Ok(true)
             }
             OperationKind::ConsolidateTheme { l2_paths } => {
-                let ticket_id =
-                    format!("proposal_synthesis_{}_{}", Utc::now().timestamp(), op.topic);
+                let ticket_id = format!(
+                    "proposal_synthesis_{}_{}",
+                    Utc::now().timestamp(),
+                    Self::ticket_component(&op.topic)
+                );
                 let path = memory
                     .memory_dir()
                     .join("conflicts")
@@ -319,7 +328,11 @@ impl DreamEngine {
                 agent_id,
                 new_instructions,
             } => {
-                let ticket_id = format!("proposal_refine_{}_{}", Utc::now().timestamp(), agent_id);
+                let ticket_id = format!(
+                    "proposal_refine_{}_{}",
+                    Utc::now().timestamp(),
+                    Self::ticket_component(agent_id)
+                );
                 let path = memory
                     .memory_dir()
                     .join("conflicts")
@@ -339,6 +352,16 @@ impl DreamEngine {
                 );
                 Ok(true)
             }
+        }
+    }
+
+    /// Turns model-supplied text into a single safe file-name component.
+    fn ticket_component(raw: &str) -> String {
+        let cleaned = MemoryWriter::sanitize_path(raw);
+        if cleaned.is_empty() {
+            "unknown".to_string()
+        } else {
+            cleaned
         }
     }
 

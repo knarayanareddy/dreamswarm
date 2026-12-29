@@ -25,7 +25,7 @@ Thank you for your interest in contributing to DreamSwarm! We are building the n
 ### Getting Started
 ```bash
 # Clone the repo
-git clone https://github.com/dreamswarm/dreamswarm.git
+git clone https://github.com/knarayanareddy/dreamswarm.git
 cd dreamswarm
 
 # Run tests to ensure everything is green
@@ -42,8 +42,8 @@ cargo test
 
 ### 2. Error Handling
 - Use `anyhow::Result` for application-level errors.
-- Use `thiserror` for library-level error definitions.
-- Never use `unwrap()` or `expect()` in production code pathways; handle errors gracefully.
+- Use `anyhow::Context` or explicit error enums for library-level errors. The crate does not depend on `thiserror`.
+- Avoid `unwrap()` or `expect()` in production code pathways; handle errors gracefully.
 
 ### 3. Asynchrony
 - DreamSwarm is built on **Tokio**. Use `tokio::spawn` for background tasks and `tokio::sync` for communication.

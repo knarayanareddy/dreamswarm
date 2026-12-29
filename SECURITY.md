@@ -3,9 +3,7 @@
 ## 🛡️ Reporting Vulnerabilities
 **DO NOT open a public issue for security vulnerabilities.**
 
-Instead, report them via:
-1. **GitHub Security Advisories**: [Report a vulnerability](https://github.com/dreamswarm/dreamswarm/security/advisories/new) (preferred).
-2. **Email**: `security@dreamswarm.dev`
+Instead, report them. Use GitHub Security Advisories: [Report a vulnerability](https://github.com/knarayanareddy/dreamswarm/security/advisories/new). The maintainers are reachable through the repository.
 
 ### What to Include
 - Description of the vulnerability.
@@ -35,7 +33,10 @@ Workers communicate with the coordinator through file-based mailboxes. Changes h
 The daemon's trust system controls autonomous action. Changes here can allow the daemon to act beyond its trust level.
 
 ### 4. autoDream Sandbox (`dream/sandbox.rs`)
-Memory consolidation runs in a restricted sandbox. Changes here can allow memory consolidation to corrupt source files or execute arbitrary commands.
+Memory consolidation runs in a restricted sandbox. Changes here can allow memory consolidation to corrupt source files or execute arbitrary commands. It is a budget and operation gate, not an OS sandbox; topic paths are checked to stay inside the memory directory.
+
+### 5. Self-Healing (`daemon/healing.rs`)
+Self-healing runs `cargo fmt`, `cargo fix` and `cargo check` in a separate git worktree and skips when the working tree is dirty. It leaves the `heal/*` branch for review and never merges to your branch. Changes here can make the daemon modify your repository.
 
 ---
 
@@ -47,7 +48,7 @@ A malicious `DREAMSWARM.md` in a cloned repository could contain prompt injectio
 
 ### Bash Command Injection
 Bash tool validators can potentially be bypassed by creative command construction.
-**Mitigation**: 25+ validators, tree-sitter AST analysis, and blocklist + allowlist + risk scoring.
+**Mitigation**: a regex blocklist of ~25 dangerous patterns, plus the permission gate's deny list and a guard that blocks allow-list rules for shell syntax (pipes, redirects, command substitution). Blocklists are not an OS sandbox — run untrusted work in an isolated environment.
 
 ### Memory Poisoning
 Malicious content stored in memory could influence future agent behavior.
@@ -56,7 +57,7 @@ Malicious content stored in memory could influence future agent behavior.
 ---
 
 ## 📦 Dependency Policy
-- All dependencies are audited via `cargo-deny`.
+- All dependencies are audited via `cargo-deny` and `cargo-audit` (`deny.toml` lists two documented advisory ignores).
 - No `unsafe` code without explicit justification.
-- No network access outside the query engine.
-- No file system access outside the working directory and `~/.dreamswarm/`.
+- Network access is limited to the configured model provider endpoint and the optional S3 relay.
+- Tools resolve relative paths inside the working directory (or a per-worker directory), but absolute paths, symlinks and shell commands can reach other locations. This is not a filesystem sandbox.

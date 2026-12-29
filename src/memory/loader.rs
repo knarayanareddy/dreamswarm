@@ -132,8 +132,12 @@ impl MemoryLoader {
             return (content.to_string(), content.len() / 4);
         }
 
-        let truncated_raw = &content[..max_chars];
-        let last_newline = truncated_raw.rfind('\n').unwrap_or(max_chars);
+        let mut end = max_chars.min(content.len());
+        while end > 0 && !content.is_char_boundary(end) {
+            end -= 1;
+        }
+        let truncated_raw = &content[..end];
+        let last_newline = truncated_raw.rfind('\n').unwrap_or(end);
         let final_str = format!("{}\n\n... [truncated]", &content[..last_newline]);
         let final_tokens = final_str.len() / 4;
         (final_str, final_tokens)

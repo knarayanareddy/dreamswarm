@@ -561,7 +561,7 @@
     <div class="hero-content fade-up">
       <div class="hero-badge">
         <span></span>
-        Introducing DreamSwarm v0.9
+        Introducing DreamSwarm v0.1.0
       </div>
       <h1>The best way to orchestrate autonomous AI agents.</h1>
       <p>DreamSwarm coordinates planners, researchers, builders, and critics across multi-repo mega-workspaces. Deploy swarms with guardrails, full observability, and zero configuration.</p>
@@ -582,26 +582,14 @@
           <div class="terminal-title">DreamSwarm</div>
         </div>
         <div class="terminal-body">
-          <div class="line"><span class="ln">1</span><span class="code"><span class="kw">use</span> dreamswarm<span class="op">::</span>{Swarm, TeamConfig, Agent};</span></div>
-          <div class="line"><span class="ln">2</span><span class="code"><span class="kw">use</span> dreamswarm<span class="op">::</span>providers<span class="op">::</span>Claude;</span></div>
-          <div class="line"><span class="ln">3</span><span class="code"></span></div>
-          <div class="line"><span class="ln">4</span><span class="code"><span class="cm">// Configure your swarm mission</span></span></div>
-          <div class="line"><span class="ln">5</span><span class="code"><span class="kw">let</span> config = TeamConfig {</span></div>
-          <div class="line"><span class="ln">6</span><span class="code">    strategy<span class="op">:</span> SpawnStrategy<span class="op">::</span>GitWorktree,</span></div>
-          <div class="line"><span class="ln">7</span><span class="code">    max_workers<span class="op">:</span> <span class="num">4</span>,</span></div>
-          <div class="line"><span class="ln">8</span><span class="code">    linked_repositories<span class="op">:</span> <span class="fn">vec!</span>[</span></div>
-          <div class="line"><span class="ln">9</span><span class="code">        <span class="str">"/path/to/frontend"</span>.into(),</span></div>
-          <div class="line"><span class="ln">10</span><span class="code">    ],</span></div>
-          <div class="line"><span class="ln">11</span><span class="code">};</span></div>
-          <div class="line"><span class="ln">12</span><span class="code"></span></div>
-          <div class="line"><span class="ln">13</span><span class="code"><span class="cm">// Spawn a parallel swarm</span></span></div>
-          <div class="line"><span class="ln">14</span><span class="code"><span class="kw">let</span> swarm = Swarm<span class="op">::</span><span class="fn">new</span>(config, Claude<span class="op">::</span>Sonnet);</span></div>
-          <div class="line"><span class="ln">15</span><span class="code">swarm.<span class="fn">run</span>(<span class="str">"Implement OAuth2 login flow"</span>).<span class="kw">await</span>?;</span></div>
-          <div class="line"><span class="ln">16</span><span class="code"></span></div>
-          <div class="line"><span class="ln">17</span><span class="code"><span class="cm">// Results stream in real-time</span></span></div>
-          <div class="line"><span class="ln">18</span><span class="code"><span class="kw">while let</span> <span class="cls">Some</span>(event) = swarm.<span class="fn">next</span>().<span class="kw">await</span> {</span></div>
-          <div class="line"><span class="ln">19</span><span class="code">    <span class="fn">println!</span>(<span class="str">"[{}] {}"</span>, event.agent, event.msg);</span></div>
-          <div class="line"><span class="ln">20</span><span class="code">}</span></div>
+          <div class="line"><span class="ln">$</span><span class="code"><span class="fn">cargo</span> install --path .</span></div>
+          <div class="line"><span class="ln">$</span><span class="code"><span class="fn">export</span> ANTHROPIC_API_KEY=your_key_here</span></div>
+          <div class="line"><span class="ln">$</span><span class="code"><span class="fn">dreamswarm</span> daemon start</span></div>
+          <div class="line"><span class="ln">$</span><span class="code"><span class="fn">dreamswarm</span> api start</span></div>
+          <div class="line"><span class="ln"></span><span class="code"></span></div>
+          <div class="line"><span class="ln"></span><span class="code"><span class="cm">// Dashboard: http://localhost:8080/</span></span></div>
+          <div class="line"><span class="ln"></span><span class="code"><span class="cm">// Other clients: Authorization: Bearer &lt;token printed at startup&gt;</span></span></div>
+          <div class="line"><span class="ln"></span><span class="code"><span class="cm">// Use --provider mock for local testing without an API key</span></span></div>
         </div>
       </div>
     </div>
@@ -615,15 +603,15 @@
     </div>
     <div class="stat-item">
       <div class="stat-label"><span class="live-dot"></span> Tests</div>
-      <div class="stat-value">52 passing</div>
+      <div class="stat-value">cargo test</div>
     </div>
     <div class="stat-item">
       <div class="stat-label"><span class="live-dot"></span> Phases</div>
-      <div class="stat-value">13/14 shipped</div>
+      <div class="stat-value">10/14 shipped</div>
     </div>
     <div class="stat-item">
-      <div class="stat-label"><span class="live-dot"></span> Trust</div>
-      <div class="stat-value">99.7% uptime</div>
+      <div class="stat-label"><span class="live-dot"></span> License</div>
+      <div class="stat-value">Apache-2.0</div>
     </div>
   </div>
 
@@ -642,7 +630,7 @@
         </div>
         <div class="terminal-body" style="font-size:12px">
           <div class="line"><span class="ln">$</span><span class="code"> dreamswarm daemon start</span></div>
-          <div class="line"><span class="ln"></span><span class="code" style="color:#444">===== KAIROS Daemon v0.9 =====</span></div>
+          <div class="line"><span class="ln"></span><span class="code" style="color:#444">===== KAIROS Daemon =====</span></div>
           <div class="line"><span class="ln"></span><span class="code"><span style="color:var(--accent-green)">✓</span> FileWatcher active on 3 branches</span></div>
           <div class="line"><span class="ln"></span><span class="code"><span style="color:var(--accent-green)">✓</span> Evolution Coordinator armed</span></div>
           <div class="line"><span class="ln"></span><span class="code"></span></div>
@@ -660,15 +648,15 @@
           <div class="terminal-title">DreamSwarm — evolution cycle</div>
         </div>
         <div class="terminal-body" style="font-size:12px">
-          <div class="line"><span class="ln">1</span><span class="code"><span class="kw">use</span> dreamswarm<span class="op">::</span>evolution<span class="op">::</span>EvolutionCoordinator;</span></div>
+          <div class="line"><span class="ln">1</span><span class="code"><span class="kw">use</span> dreamswarm<span class="op">::</span>swarm<span class="op">::</span>evolution<span class="op">::</span>coordinator<span class="op">::</span>EvolutionCoordinator;</span></div>
           <div class="line"><span class="ln">2</span><span class="code"></span></div>
-          <div class="line"><span class="ln">3</span><span class="code"><span class="cm">// Neural evolution runs autonomously</span></span></div>
-          <div class="line"><span class="ln">4</span><span class="code"><span class="kw">let</span> evo = EvolutionCoordinator<span class="op">::</span><span class="fn">new</span>(db);</span></div>
-          <div class="line"><span class="ln">5</span><span class="code">evo.<span class="fn">run_cycle_if_due</span>()<span class="op">.</span><span class="kw">await</span>?;</span></div>
-          <div class="line"><span class="ln">6</span><span class="code"></span></div>
-          <div class="line"><span class="ln">7</span><span class="code"><span class="cm">// Generates challenger prompt variants</span></span></div>
-          <div class="line"><span class="ln">8</span><span class="code"><span class="cm">// Tracks lineage &amp; scores in SQLite</span></span></div>
-          <div class="line"><span class="ln">9</span><span class="code"><span class="cm">// Replaces underperformers autonomously</span></span></div>
+          <div class="line"><span class="ln">3</span><span class="code"><span class="cm">// Created by the KAIROS daemon with a PromptAnalyzer,</span></span></div>
+          <div class="line"><span class="ln">4</span><span class="code"><span class="cm">// the SQLite database, and the telemetry hub.</span></span></div>
+          <div class="line"><span class="ln">5</span><span class="code"><span class="cm">// Each daemon tick calls run_cycle_if_due():</span></span></div>
+          <div class="line"><span class="ln">6</span><span class="code">evo.<span class="fn">run_cycle_if_due</span>()<span class="op">.</span><span class="kw">await</span>;</span></div>
+          <div class="line"><span class="ln">7</span><span class="code"></span></div>
+          <div class="line"><span class="ln">8</span><span class="code"><span class="cm">// Generates challenger prompt variants</span></span></div>
+          <div class="line"><span class="ln">9</span><span class="code"><span class="cm">// Tracks lineage in SQLite (prompt_lineage table)</span></span></div>
         </div>
       </div>
     </div>
@@ -712,7 +700,7 @@
       <div class="feature-card">
         <div class="feature-icon icon-red">🔒</div>
         <div class="feature-title">5-Layer Security Gate</div>
-        <div class="feature-body">Every tool call passes Mode check → Deny list → Allow list → Risk scoring → Human approval. Immutable JSONL audit logs throughout.</div>
+        <div class="feature-body">Every tool call passes Mode check → Deny list → Allow list → Risk scoring → Human approval. Actions are logged to local telemetry; logs are not signed or immutable.</div>
       </div>
       <div class="feature-card">
         <div class="feature-icon icon-yellow">🔍</div>
@@ -770,7 +758,7 @@
       <h2 class="section-title">Five gates stand between intent and execution.</h2>
       <p class="section-body">DreamSwarm operates on a Security-First foundation. Every autonomous tool call — bash, file write, git push — traverses a 5-layer permission gate before it executes.</p>
       <br /><br />
-      <p class="section-body">Every action is signed and persisted in an <strong style="color:var(--text)">immutable JSONL audit log</strong>. Memory consolidation runs in sandboxed buffers that never touch source files directly.</p>
+      <p class="section-body">Actions are recorded in a local telemetry log; logs are not signed or immutable. Permission rules and blocklists are not an OS sandbox — run untrusted work in an isolated environment.</p>
     </div>
     <div class="security-gates">
       <div class="gate-item">
@@ -815,7 +803,7 @@
   <section class="tools-section fade-up">
     <div class="section-eyebrow">Tool Ecosystem</div>
     <h2 class="section-title">15+ built-in tools.<br>Zero configuration.</h2>
-    <p class="section-body">Every tool in the registry is sandboxed, permission-gated, and observable. Agents compose them to solve real engineering problems autonomously.</p>
+    <p class="section-body">Every tool in the registry is permission-gated and observable. Tools run with the user's own access; this is not an OS sandbox.</p>
     <div class="tools-grid">
       <div class="tool-chip">
         <div class="tool-chip-icon">⚙️</div>
@@ -828,7 +816,7 @@
         <div class="tool-chip-icon">📝</div>
         <div>
           <div class="tool-chip-name">file_write</div>
-          <div class="tool-chip-desc">Atomic file mutations</div>
+          <div class="tool-chip-desc">File writes</div>
         </div>
       </div>
       <div class="tool-chip">
@@ -863,14 +851,14 @@
         <div class="tool-chip-icon">🦀</div>
         <div>
           <div class="tool-chip-name">rust_debug</div>
-          <div class="tool-chip-desc">Cargo test + clippy</div>
+          <div class="tool-chip-desc">Cargo check + debugger</div>
         </div>
       </div>
       <div class="tool-chip">
         <div class="tool-chip-icon">🔀</div>
         <div>
           <div class="tool-chip-name">git</div>
-          <div class="tool-chip-desc">Full git operations</div>
+          <div class="tool-chip-desc">Branch &amp; commit helpers</div>
         </div>
       </div>
       <div class="tool-chip">
@@ -935,7 +923,7 @@
   <!-- ROADMAP -->
   <section class="phases-section fade-up" id="roadmap">
     <div class="section-eyebrow">Roadmap</div>
-    <h2 class="section-title">14-phase architecture.<br>13 shipped, 1 in progress.</h2>
+    <h2 class="section-title">14-phase architecture.<br>10 shipped, 3 partial, 1 in progress.</h2>
     <div class="phases-list">
       <div class="phase-item">
         <div class="phase-num">Phase 1–4</div>
@@ -965,9 +953,9 @@
         <div class="phase-num">Phase 7–9</div>
         <div>
           <div class="phase-name">Resilience &amp; Self-Healing</div>
-          <div class="phase-desc">Warm-start from CHECKPOINT.json, trust-based autonomy, proactive self-correction</div>
+          <div class="phase-desc">Warm-start from CHECKPOINT.json (partial), trust-based autonomy, git-worktree self-healing</div>
         </div>
-        <span class="phase-badge badge-done">✓ Done</span>
+        <span class="phase-badge badge-building">Partial</span>
       </div>
       <div class="phase-item">
         <div class="phase-num">Phase 10–11</div>

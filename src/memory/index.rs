@@ -2,6 +2,36 @@ use chrono::Utc;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+/// Shortens `text` to at most `max_len` bytes on a character boundary,
+/// appending `...` when text is dropped.
+pub(crate) fn truncate_with_ellipsis(text: &str, max_len: usize) -> String {
+    if text.len() <= max_len {
+        return text.to_string();
+    }
+    if max_len <= 3 {
+        return text.chars().take(max_len).collect();
+    }
+    let mut end = max_len - 3;
+    while end > 0 && !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    format!("{}...", &text[..end])
+}
+
+/// Returns the file path recorded in a pointer line (`→ path — description`).
+fn pointer_file_path(line: &str) -> Option<&str> {
+    let rest = line
+        .strip_prefix("→ ")
+        .or_else(|| line.strip_prefix("-> "))?;
+    if let Some(pos) = rest.find(" — ") {
+        Some(rest[..pos].trim())
+    } else if let Some(pos) = rest.find(" - ") {
+        Some(rest[..pos].trim())
+    } else {
+        None
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct MemoryIndex {
     path: PathBuf,
@@ -99,11 +129,7 @@ impl MemoryIndex {
         description: &str,
     ) -> anyhow::Result<()> {
         let pointer_line = format!("→ {} — {}", file_path, description);
-        let truncated = if pointer_line.len() > self.max_line_length {
-            format!("{}...", &pointer_line[..self.max_line_length - 3])
-        } else {
-            pointer_line
-        };
+        let truncated = truncate_with_ellipsis(&pointer_line, self.max_line_length);
 
         let mut topics: BTreeMap<String, Vec<String>> = BTreeMap::new();
         if self.path.exists() {
@@ -115,7 +141,7 @@ impl MemoryIndex {
                     current_topic = trimmed[3..].trim().to_string();
                     topics.entry(current_topic.clone()).or_default();
                 } else if trimmed.starts_with("→ ") || trimmed.starts_with("-> ") {
-                    let is_same_file = trimmed.contains(file_path);
+                    let is_same_file = pointer_file_path(trimmed) == Some(file_path);
                     if !is_same_file {
                         topics
                             .entry(current_topic.clone())
@@ -145,7 +171,7 @@ impl MemoryIndex {
                 current_topic = trimmed[3..].trim().to_string();
                 topics.entry(current_topic.clone()).or_default();
             } else if trimmed.starts_with("→ ") || trimmed.starts_with("-> ") {
-                if trimmed.contains(file_path) {
+                if pointer_file_path(trimmed) == Some(file_path) {
                     found = true;
                 } else {
                     topics
@@ -224,5 +250,44 @@ impl MemoryIndex {
         }
         std::fs::write(&self.path, content)?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn truncation_is_char_boundary_safe() {
+        let text = format!("→ auth.md — {}", "é".repeat(200));
+        let truncated = truncate_with_ellipsis(&text, 150);
+        assert!(truncated.len() <= 150);
+        assert!(truncated.ends_with("..."));
+        assert_eq!(truncate_with_ellipsis("short", 150), "short");
+    }
+
+    #[test]
+    fn removing_pointer_matches_exact_path() {
+        let dir = tempdir().unwrap();
+        let index = MemoryIndex::new(dir.path().join("MEMORY.md"));
+        index
+            .upsert_pointer("auth", "auth/oauth.md", "OAuth login flow")
+            .unwrap();
+        index
+            .upsert_pointer("auth", "auth/auth.md", "Password login flow")
+            .unwrap();
+
+        let entries = index.parse().unwrap();
+        assert_eq!(entries.len(), 2);
+        assert!(index.remove_pointer("auth/auth.md").unwrap());
+
+        let remaining: Vec<String> = index
+            .parse()
+            .unwrap()
+            .into_iter()
+            .map(|e| e.file_path)
+            .collect();
+        assert_eq!(remaining, vec!["auth/oauth.md".to_string()]);
     }
 }

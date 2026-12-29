@@ -30,6 +30,18 @@ impl Default for Scheduler {
     }
 }
 
+/// True when a daily job should run at `now`.
+///
+/// The heartbeat interval can skip the exact minute, so the job stays due for
+/// the rest of the day until it has run once on that date.
+fn daily_due(now: DateTime<Utc>, hour: u32, minute: u32, last_run: Option<DateTime<Utc>>) -> bool {
+    let after_time = now.hour() > hour || (now.hour() == hour && now.minute() >= minute);
+    after_time
+        && last_run
+            .map(|last| last.date_naive() != now.date_naive())
+            .unwrap_or(true)
+}
+
 impl Scheduler {
     pub fn new() -> Self {
         Self { jobs: Vec::new() }
@@ -75,14 +87,7 @@ impl Scheduler {
                     .last_run
                     .map(|last| now.signed_duration_since(last).num_hours() >= *hours as i64)
                     .unwrap_or(true),
-                Schedule::DailyAt { hour, minute } => {
-                    now.hour() == *hour
-                        && now.minute() == *minute
-                        && job
-                            .last_run
-                            .map(|last| last.date_naive() != now.date_naive())
-                            .unwrap_or(true)
-                }
+                Schedule::DailyAt { hour, minute } => daily_due(now, *hour, *minute, job.last_run),
                 Schedule::AfterIdle(mins) => idle_minutes >= *mins as u64,
             };
             if is_due {
@@ -91,5 +96,26 @@ impl Scheduler {
             }
         }
         due
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::TimeZone;
+
+    #[test]
+    fn daily_job_fires_late_on_the_same_day() {
+        let job_time = Utc.with_ymd_and_hms(2026, 6, 1, 3, 0, 0).unwrap();
+        // Heartbeat skipped 03:00; a later tick on the same day still fires.
+        let late = Utc.with_ymd_and_hms(2026, 6, 1, 3, 7, 30).unwrap();
+        assert!(daily_due(late, 3, 0, None));
+        assert!(!daily_due(late, 3, 0, Some(job_time)));
+        // Before the scheduled time it does not fire.
+        let early = Utc.with_ymd_and_hms(2026, 6, 1, 2, 59, 59).unwrap();
+        assert!(!daily_due(early, 3, 0, None));
+        // Next day it fires again.
+        let next_day = Utc.with_ymd_and_hms(2026, 6, 2, 3, 2, 0).unwrap();
+        assert!(daily_due(next_day, 3, 0, Some(job_time)));
     }
 }

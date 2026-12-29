@@ -43,11 +43,7 @@ impl EvolutionCoordinator {
         }
 
         // 3. Broadcast to Swarm
-        let preview = if challenger_text.len() > 50 {
-            &challenger_text[..50]
-        } else {
-            &challenger_text
-        };
+        let preview: String = challenger_text.chars().take(50).collect();
 
         self.telemetry
             .log_event(

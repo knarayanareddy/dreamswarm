@@ -1,21 +1,21 @@
 # Default owners for everything
-* @dreamswarm/maintainers
+* @knarayanareddy
 
 # Security-sensitive modules require security review
-src/runtime/permissions.rs @dreamswarm/security
-src/tools/bash_tool.rs @dreamswarm/security
-src/daemon/trust.rs @dreamswarm/security
-src/dream/sandbox.rs @dreamswarm/security
-SECURITY.md @dreamswarm/security
+src/runtime/permissions.rs @knarayanareddy
+src/tools/bash_tool.rs @knarayanareddy
+src/daemon/trust.rs @knarayanareddy
+src/dream/sandbox.rs @knarayanareddy
+SECURITY.md @knarayanareddy
 
 # Architecture changes require core team review
-src/runtime/agent_loop.rs @dreamswarm/core
-src/runtime/session.rs @dreamswarm/core
-ARCHITECTURE.md @dreamswarm/core
+src/runtime/agent_loop.rs @knarayanareddy
+src/runtime/session.rs @knarayanareddy
+ARCHITECTURE.md @knarayanareddy
 
 # CI/CD changes
-.github/ @dreamswarm/infra
-Dockerfile* @dreamswarm/infra
-docker-compose.yml @dreamswarm/infra
-Makefile @dreamswarm/infra
-install.sh @dreamswarm/infra
+.github/ @knarayanareddy
+Dockerfile* @knarayanareddy
+docker-compose.yml @knarayanareddy
+Makefile @knarayanareddy
+install.sh @knarayanareddy

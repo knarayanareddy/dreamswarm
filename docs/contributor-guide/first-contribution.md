@@ -2,7 +2,7 @@
 Welcome! This guide is for first-time contributors to DreamSwarm.
 
 ## Finding an Issue
-- Look for [issues labeled `good first issue`](https://github.com/dreamswarm/dreamswarm/labels/good%20first%20issue).
+- Look for [issues labeled `good first issue`](https://github.com/knarayanareddy/dreamswarm/labels/good%20first%20issue).
 - These are specifically chosen for their narrow scope and available mentorship.
 
 ## Your First PR
@@ -18,4 +18,4 @@ Welcome! This guide is for first-time contributors to DreamSwarm.
 - A maintainer will triage your PR within 24 hours.
 - We'll provide friendly feedback or approve it for merge!
 
-Need help? Join our Discord or open a Discussion.
+Need help? Open an issue or a Discussion on GitHub.

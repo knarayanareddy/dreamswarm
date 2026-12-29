@@ -81,7 +81,7 @@ impl Database {
         let conn = self.pool.get()?;
         let mut stmt = conn.prepare(
             "SELECT id, messages, created_at, updated_at, turn_count, total_tokens, total_cost_usd, summary
-             FROM sessions WHERE id LIKE ?1 || '%' LIMIT 1"
+             FROM sessions WHERE substr(id, 1, length(?1)) = ?1 LIMIT 1"
         )?;
 
         let session = stmt.query_row(params![session_id], |row| {
@@ -133,14 +133,11 @@ impl Database {
         limit: usize,
     ) -> anyhow::Result<Vec<serde_json::Value>> {
         let conn = self.pool.get()?;
-        let mut query =
-            "SELECT category, event_type, payload, timestamp FROM telemetry_events".to_string();
-        if category.is_some() {
-            query.push_str(" WHERE category = ?1");
-        }
-        query.push_str(" ORDER BY timestamp DESC LIMIT ?2");
+        let query = "SELECT category, event_type, payload, timestamp FROM telemetry_events
+             WHERE (?1 IS NULL OR category = ?1)
+             ORDER BY timestamp DESC LIMIT ?2";
 
-        let mut stmt = conn.prepare(&query)?;
+        let mut stmt = conn.prepare(query)?;
 
         let map_row = |row: &rusqlite::Row| {
             Ok(serde_json::json!({
@@ -151,11 +148,7 @@ impl Database {
             }))
         };
 
-        let rows = if let Some(cat) = category {
-            stmt.query_map(params![cat, limit as i64], map_row)?
-        } else {
-            stmt.query_map(params![limit as i64], map_row)?
-        };
+        let rows = stmt.query_map(params![category, limit as i64], map_row)?;
         let mut events = Vec::new();
         for row in rows {
             events.push(row?);

@@ -99,15 +99,18 @@ When a swarm is initiated across multiple linked repositories, the `WorktreeExec
 4.  Standardizes the environment so relative paths just work.
 
 ### Predictive Conflict Resolution (Phase 14)
-The `FileWatcher` maintains a hash-map of current file states across all active `dreamswarm/*` branches. If two agents are assigned tasks that modify the same line-range of a file in different worktrees, the daemon issues a pre-emptive **Conflict Event** before the merge ever occurs.
+When files change, the `FileWatcher` (`src/daemon/signals.rs`) lists local `dreamswarm/*` branches and compares the file names each branch changed against `main` (`git diff main...<branch> --name-only`). If two branches touch the same file, it emits a `ConflictImminent` signal and the daemon writes `DREAMSWARM_CONFLICT_WARNING.txt` before any merge happens. Detection is at file-name level, not line-range level.
+
+### Self-Healing
+On an action failure the daemon calls `HealingManager::attempt_self_heal`. It runs only when the git working tree is clean, creates a separate `git worktree` on a `heal/<timestamp>` branch, and runs `cargo fmt`, `cargo fix` and `cargo check` there. It never checks out or merges into your current branch; the `heal/*` branch is left for review.
 
 ---
 
 ## 🛡 Security: The 5-Layer Permission Gate
 
 DreamSwarm operates with a restrictive security model:
-1.  **Mode Check**: Is the agent in `Autonomous` or `AskFirst` mode?
-2.  **Deny List**: Blocked commands (e.g., `rm -rf /`, `curl` to internal metadata).
+1.  **Deny List**: Blocked commands (e.g., `rm -rf /`, `curl` to internal metadata). Always applied first, even in bypass mode.
+2.  **Mode Check**: Is the agent in `Autonomous` or `AskFirst` mode?
 3.  **Allow List**: Pre-approved scripts and tools.
 4.  **Risk Scoring**: Does this change affect critical infra?
 5.  **User Approval**: The final human-in-the-loop gate for High-Risk actions.

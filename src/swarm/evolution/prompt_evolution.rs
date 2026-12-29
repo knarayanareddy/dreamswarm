@@ -39,14 +39,21 @@ impl PromptAnalyzer {
             .complete("You are a prompt engineer.", &[messages], &[])
             .await?;
 
-        // Use MiniMax-2.5 via galactic router (configured in router.rs)
-        tracing::info!("Neural Evolution: Generated new Challenger variant.");
-        Ok(response
+        // Provider responses carry Anthropic-style content blocks
+        // ({"type": "text", "text": "..."}), so collect the text blocks.
+        let text = response
             .content
-            .first()
-            .and_then(|c| c["content"].as_str())
-            .unwrap_or("Fallback Prompt")
-            .to_string())
+            .iter()
+            .filter(|b| b.get("type").and_then(|t| t.as_str()) == Some("text"))
+            .filter_map(|b| b.get("text").and_then(|t| t.as_str()))
+            .collect::<Vec<_>>()
+            .join("");
+        let text = text.trim();
+        if text.is_empty() {
+            anyhow::bail!("Prompt analyzer returned no text content");
+        }
+        tracing::info!("Neural Evolution: Generated new Challenger variant.");
+        Ok(text.to_string())
     }
 
     fn extract_stats(&self, history: &[serde_json::Value]) -> String {

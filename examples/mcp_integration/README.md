@@ -1,19 +1,21 @@
-# Example: Model Context Protocol (MCP) Integration 🔌
-DreamSwarm can connect to any MCP-compliant server to extend its toolset.
+# Example: Model Context Protocol (MCP) Integration (Design Proposal) 🔌
+
+> **Status: not implemented.** DreamSwarm does not ship an MCP client today, and there is no
+> `mcp_servers` configuration section or `src/query/mcp/` module. This page describes a
+> proposed extension, not current behavior.
 
 ## Concept
-MCP allows for a standardized way to expose tools and resources across different platforms.
+MCP would let DreamSwarm discover tools from an external MCP-compliant server and expose them
+alongside the built-in tools.
 
-## Setup
-1. **Define the Server**: In your `config.toml`, add the MCP server details:
-```toml
-[[mcp_servers]]
-name = "my_custom_mcp"
-url = "http://localhost:8080"
-api_key = "${MY_MCP_API_KEY}"
-```
-2. **Discovery**: DreamSwarm's `SwarmCoordinator` will automatically discover and register tools from the MCP server at startup.
-3. **Usage**: Tools from MCP are available alongside native tools and follow the same permission model.
+## Proposed shape
+1. **Config**: an `mcp_servers` list in `~/.dreamswarm/config.toml` with name and URL.
+2. **Client**: a new module that speaks JSON-RPC to each server and lists its tools.
+3. **Bridge**: wrap each remote tool as a `crate::tools::Tool` implementation so it goes
+   through the same `PermissionGate` (`src/runtime/permissions.rs`) and audit path.
+4. **Registration**: add the bridged tools in `ToolRegistry::default_phase1` or a new
+   registry method in `src/tools/mod.rs`.
 
-## Implementation Details
-The `mcp_client` module (found in `src/query/mcp/`) handles the JSON-RPC communication and trait translation.
+## Related
+- Custom tool example: [`examples/custom_tool`](../custom_tool/README.md)
+- Tool trait: `src/tools/mod.rs`

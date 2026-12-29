@@ -626,14 +626,14 @@ function renderFeed() {
     ? state.events
     : state.events.filter(e => e.cat === state.activeFilter);
   if (filtered.length === 0) {
-    log.innerHTML = '<div class="feed-empty">No events' + (state.activeFilter !== 'all' ? ' in category "' + state.activeFilter + '"' : '') + '</div>';
+    log.innerHTML = '<div class="feed-empty">No events' + (state.activeFilter !== 'all' ? ' in category "' + escHtml(state.activeFilter) + '"' : '') + '</div>';
     return;
   }
   const bottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
   log.innerHTML = filtered.slice(-200).map(e => `
     <div class="log-line">
-      <span class="log-time">${e.time}</span>
-      <span class="log-cat ${e.cat}">${e.cat}</span>
+      <span class="log-time">${escHtml(e.time)}</span>
+      <span class="log-cat ${safeCat(e.cat)}">${escHtml(e.cat)}</span>
       <span class="log-msg">${escHtml(eventMessage(e))}</span>
     </div>`).join('');
   if (bottom) log.scrollTop = log.scrollHeight;
@@ -645,8 +645,8 @@ function renderOverviewFeed() {
   if (recent.length === 0) { el.innerHTML = '<div class="feed-empty">Waiting for events…</div>'; return; }
   el.innerHTML = recent.map(e => `
     <div class="log-line">
-      <span class="log-time">${e.time}</span>
-      <span class="log-cat ${e.cat}">${e.cat}</span>
+      <span class="log-time">${escHtml(e.time)}</span>
+      <span class="log-cat ${safeCat(e.cat)}">${escHtml(e.cat)}</span>
       <span class="log-msg">${escHtml(eventMessage(e))}</span>
     </div>`).join('');
 }
@@ -670,8 +670,8 @@ async function loadConsensus() {
     const r = await fetch('/consensus');
     const d = await r.json();
     document.getElementById('stat-trust').textContent = d.trust_index !== undefined ? (d.trust_index * 100).toFixed(1) + '%' : '—';
-    document.getElementById('stat-status').innerHTML = `<span class="badge badge-green">${d.status || 'Online'}</span>`;
-    document.getElementById('stat-l3').innerHTML = `<span class="badge badge-cyan">${d.layer_3_health || '—'}</span>`;
+    document.getElementById('stat-status').innerHTML = `<span class="badge badge-green">${escHtml(d.status || 'Online')}</span>`;
+    document.getElementById('stat-l3').innerHTML = `<span class="badge badge-cyan">${escHtml(d.layer_3_health || '—')}</span>`;
     setStatus(true);
   } catch(e) {
     setStatus(false);
@@ -700,10 +700,10 @@ async function loadConfig() {
 
     // Overview config summary
     document.getElementById('overview-config').innerHTML = `
-      <div>model &nbsp;&nbsp; <span style="color:var(--text)">${cfg.model || '—'}</span></div>
-      <div>provider <span style="color:var(--text)">${cfg.provider || '—'}</span></div>
-      <div>mode &nbsp;&nbsp; <span style="color:var(--text)">${cfg.permission_mode || '—'}</span></div>
-      <div>routing &nbsp;<span style="color:var(--text)">${cfg.routing_policy || '—'}</span></div>`;
+      <div>model &nbsp;&nbsp; <span style="color:var(--text)">${escHtml(cfg.model || '—')}</span></div>
+      <div>provider <span style="color:var(--text)">${escHtml(cfg.provider || '—')}</span></div>
+      <div>mode &nbsp;&nbsp; <span style="color:var(--text)">${escHtml(cfg.permission_mode || '—')}</span></div>
+      <div>routing &nbsp;<span style="color:var(--text)">${escHtml(cfg.routing_policy || '—')}</span></div>`;
   } catch(e) {
     document.getElementById('cfg-save-status').textContent = 'Could not reach Oracle API';
     document.getElementById('cfg-save-status').className = 'save-status error';
@@ -772,7 +772,7 @@ function statusBadge(w) {
   if (!w.status) return '<span class="badge badge-muted">Unknown</span>';
   const s = typeof w.status === 'string' ? w.status : Object.keys(w.status)[0];
   const map = {Active:'green',Idle:'blue',Spawning:'orange',Completed:'muted',Failed:'red',ShuttingDown:'muted'};
-  return `<span class="badge badge-${map[s]||'muted'}">${s}</span>`;
+  return `<span class="badge badge-${map[s]||'muted'}">${escHtml(s)}</span>`;
 }
 
 function renderWorkers(workers) {
@@ -784,7 +784,7 @@ function renderWorkers(workers) {
   grid.innerHTML = workers.map(w => {
     const s = typeof w.status === 'string' ? w.status.toLowerCase() : Object.keys(w.status)[0].toLowerCase();
     return `
-    <div class="worker-card status-${s}">
+    <div class="worker-card ${safeStatusClass(s)}">
       <div class="worker-header">
         <div>
           <div class="worker-name">${escHtml(w.name||w.id)}</div>
@@ -793,10 +793,10 @@ function renderWorkers(workers) {
         ${statusBadge(w)}
       </div>
       <div class="worker-detail">
-        strategy: ${w.spawn_type||'—'}<br>
-        ${w.worktree_path ? 'worktree: ' + w.worktree_path + '<br>' : ''}
-        ${w.branch_name ? 'branch: ' + w.branch_name + '<br>' : ''}
-        started: ${w.created_at ? new Date(w.created_at).toLocaleTimeString() : '—'}
+        strategy: ${escHtml(w.spawn_type||'—')}<br>
+        ${w.worktree_path ? 'worktree: ' + escHtml(w.worktree_path) + '<br>' : ''}
+        ${w.branch_name ? 'branch: ' + escHtml(w.branch_name) + '<br>' : ''}
+        started: ${w.created_at ? escHtml(new Date(w.created_at).toLocaleTimeString()) : '—'}
       </div>
     </div>`;
   }).join('');
@@ -896,7 +896,18 @@ function toast(msg, type='success') {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function escHtml(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+const KNOWN_CATS = ['kairos','system','worker','swarm','evolution','memory','control'];
+function safeCat(cat) {
+  return KNOWN_CATS.includes(cat) ? cat : 'system';
+}
+
+const KNOWN_STATUS_CLASSES = ['status-active','status-idle','status-spawning','status-failed','status-completed'];
+function safeStatusClass(s) {
+  const cls = 'status-' + String(s);
+  return KNOWN_STATUS_CLASSES.includes(cls) ? cls : 'status-completed';
 }
 </script>
 </body>

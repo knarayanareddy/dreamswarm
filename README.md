@@ -85,7 +85,7 @@ graph TD
 
 ### Installation
 
-The minimum supported Rust version is 1.91.1; CI checks all features and targets on Linux with this toolchain.
+The minimum supported Rust version is 1.91.1. `verification.yml` has an `msrv-check` job that runs `cargo check --locked --all-features --all-targets` with 1.91.1. `ci.yml` runs the format, clippy, compile and test jobs on stable (Linux, plus macOS and Windows where listed).
 
 ```bash
 # Clone the repository
@@ -147,8 +147,8 @@ permission mode or rule permits them.
 ## 🛡 Security & Safety
 
 DreamSwarm is built on a **Security-First** foundation:
-- **5-Layer Permission Gate**: Tool execution is evaluated based on Mode, Deny-lists, Allow-lists, Risk Scoring, and final User Approval.
-- **Sandboxed Consolidation**: Memory pruning and background analysis never touch source files directly; they operate in restricted buffers.
+- **5-Layer Permission Gate**: Tool execution is evaluated against Mode, Deny-lists, Allow-lists, Risk Scoring, and final User Approval. Deny rules apply in every mode, including bypass.
+- **Sandboxed Consolidation**: autoDream plans memory edits in a sandbox with token and cost budgets, and only writes inside the `~/.dreamswarm/memory` directory. Self-healing runs `cargo fmt`/`cargo fix`/`cargo check` in a separate git worktree and leaves the `heal/*` branch for review; it does not merge into your branch. Neither is an OS sandbox.
 - **Audit limitations**: Logs are not signed or immutable. Permission rules and shell blocklists are not an OS sandbox; run untrusted work in an isolated environment.
 
 ---
@@ -160,7 +160,7 @@ DreamSwarm is evolving through 14 distinct architectural phases:
 - [x] **Phase 1-4**: Core Loop, Memory, Persistence & Tool Layer.
 - [x] **Phase 5**: Swarm Coordinator & Multi-Agent Logic.
 - [x] **Phase 6**: "The Oracle" REST API & Dashboard.
-- [x] **Phase 7-9**: Resilience, Warm-Start, and Self-Healing.
+- [x] **Phase 7-9**: Resilience, Warm-Start, and Self-Healing. Warm-start recovery is partial: the daemon writes empty checkpoints and auto-resume only logs a recent snapshot.
 - [x] **Phase 10-11**: Control Signals & Multi-Repo Orchestration.
 - [x] **Phase 12**: Neural Evolution & Self-Prompting.
 - [ ] **Phase 13**: P2P Distributed Consensus (The HiveMind).

@@ -148,14 +148,10 @@ impl MemoryWriter {
             .find(|l| !l.is_empty() && !l.starts_with('#') && !l.starts_with("---"))
             .unwrap_or("(no description)");
 
-        if first_line.len() <= max_len {
-            first_line.to_string()
-        } else {
-            format!("{}...", &first_line[..max_len - 3])
-        }
+        super::index::truncate_with_ellipsis(first_line, max_len)
     }
 
-    fn sanitize_path(name: &str) -> String {
+    pub(crate) fn sanitize_path(name: &str) -> String {
         name.to_lowercase()
             .replace([' ', '/', '\\'], "-")
             .replace("..", "")

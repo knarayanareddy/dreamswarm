@@ -67,6 +67,12 @@ impl TeammateExecutor for WorktreeExecutor {
             .to_string();
         let worktree_path = mega_workspace.join(&primary_repo_name);
         let base_branch = self.current_branch().await?;
+        let worktree_arg = worktree_path.to_str().ok_or_else(|| {
+            anyhow::anyhow!(
+                "Worktree path is not valid UTF-8: {}",
+                worktree_path.display()
+            )
+        })?;
 
         let output = Command::new("git")
             .args([
@@ -74,7 +80,7 @@ impl TeammateExecutor for WorktreeExecutor {
                 "add",
                 "-b",
                 &branch_name,
-                worktree_path.to_str().unwrap(),
+                worktree_arg,
                 &base_branch,
             ])
             .current_dir(&self.repo_root)
@@ -108,18 +114,32 @@ impl TeammateExecutor for WorktreeExecutor {
                 .trim()
                 .to_string();
 
-            Command::new("git")
+            let linked_wt_arg = linked_wt_path.to_str().ok_or_else(|| {
+                anyhow::anyhow!(
+                    "Linked worktree path is not valid UTF-8: {}",
+                    linked_wt_path.display()
+                )
+            })?;
+            let linked_output = Command::new("git")
                 .args([
                     "worktree",
                     "add",
                     "-b",
                     &branch_name,
-                    linked_wt_path.to_str().unwrap(),
+                    linked_wt_arg,
                     &linked_base_branch,
                 ])
                 .current_dir(&repo_path)
                 .output()
                 .await?;
+            if !linked_output.status.success() {
+                let stderr = String::from_utf8_lossy(&linked_output.stderr);
+                anyhow::bail!(
+                    "Failed to create git worktree for linked repo {}: {}",
+                    repo_path.display(),
+                    stderr
+                );
+            }
         }
 
         let worker_cmd = format!(

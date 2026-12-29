@@ -24,4 +24,5 @@ doc = false
 
 [dependencies]
 libfuzzer-sys = "0.4"
+serde_json = "1.0"
 dreamswarm = { path = ".." }
